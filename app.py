@@ -1,8 +1,14 @@
+import os
+from werkzeug.utils import secure_filename
+
 from flask import Flask, render_template, request, redirect, session
 import sqlite3
 
 app = Flask(__name__)
 app.secret_key = "employee_portal_secret_key"
+
+UPLOAD_FOLDER = "static/uploads"
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 
 # ---------------- DATABASE CONNECTION ----------------
@@ -46,7 +52,6 @@ def logout():
 
 
 # ---------------- DASHBOARD ----------------
-
 @app.route("/")
 @app.route("/dashboard")
 def dashboard():
@@ -57,28 +62,55 @@ def dashboard():
     conn = get_connection()
     cursor = conn.cursor()
 
+    # Employee Count
     cursor.execute("SELECT COUNT(*) FROM employees")
-    total = cursor.fetchone()[0]
+    total_employees = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(DISTINCT department) FROM employees")
-    departments = cursor.fetchone()[0]
+    # Department Count
+    cursor.execute("SELECT COUNT(*) FROM departments")
+    total_departments = cursor.fetchone()[0]
 
+    # Present Employees
+    cursor.execute("SELECT COUNT(*) FROM attendance WHERE status='Present'")
+    present_today = cursor.fetchone()[0]
+
+    # Pending Leaves
+    cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Pending'")
+    pending_leaves = cursor.fetchone()[0]
+
+    # Approved Leaves
+    cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Approved'")
+    approved_leaves = cursor.fetchone()[0]
+
+    # Rejected Leaves
+    cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Rejected'")
+    rejected_leaves = cursor.fetchone()[0]
+
+    # Payroll Records
+    cursor.execute("SELECT COUNT(*) FROM payroll")
+    total_payroll = cursor.fetchone()[0]
+
+    # Average Salary
     cursor.execute("SELECT AVG(salary) FROM employees")
     avg_salary = cursor.fetchone()[0]
 
     if avg_salary is None:
         avg_salary = 0
 
+
     conn.close()
 
     return render_template(
-        "dashboard.html",
-        total=total,
-        departments=departments,
-        avg_salary=round(avg_salary, 2)
-    )
-
-
+    "dashboard.html",
+    total_employees=total_employees,
+    total_departments=total_departments,
+    present_today=present_today,
+    pending_leaves=pending_leaves,
+    approved_leaves=approved_leaves,
+    rejected_leaves=rejected_leaves,
+    total_payroll=total_payroll,
+    avg_salary=round(avg_salary, 2)
+)
 # ---------------- ADD EMPLOYEE ----------------
 
 @app.route("/add", methods=["GET", "POST"])
@@ -89,18 +121,56 @@ def add_employee():
 
     if request.method == "POST":
 
+        employee_id = request.form["employee_id"]
         name = request.form["name"]
         email = request.form["email"]
+        phone = request.form["phone"]
         department = request.form["department"]
+        designation = request.form["designation"]
         salary = request.form["salary"]
+        gender = request.form["gender"]
+        dob = request.form["dob"]
+        joining_date = request.form["joining_date"]
+        address = request.form["address"]
+        manager = request.form["manager"]
+        status = request.form["status"]
 
         conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("""
-        INSERT INTO employees(name,email,department,salary)
-        VALUES(?,?,?,?)
-        """, (name, email, department, salary))
+        INSERT INTO employees(
+            employee_id,
+            name,
+            email,
+            phone,
+            department,
+            designation,
+            salary,
+            gender,
+            dob,
+            joining_date,
+            address,
+            manager,
+            status
+        )
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+        """,
+        (
+            employee_id,
+            name,
+            email,
+            phone,
+            department,
+            designation,
+            salary,
+            gender,
+            dob,
+            joining_date,
+            address,
+            manager,
+            status
+        ))
 
         conn.commit()
         conn.close()
@@ -108,7 +178,6 @@ def add_employee():
         return redirect("/employees")
 
     return render_template("add_employee.html")
-
 
 # ---------------- VIEW EMPLOYEES ----------------
 
@@ -247,6 +316,631 @@ def delete_employee(id):
     return redirect("/employees")
 
 
+# ================= ADD THE NEW CODE HERE =================
+
+# ---------------- ADD DEPARTMENT ----------------
+
+@app.route("/add_department", methods=["GET", "POST"])
+def add_department():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    if request.method == "POST":
+
+        department_name = request.form["department_name"]
+        manager = request.form["manager"]
+        location = request.form["location"]
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO departments(
+            department_name,
+            manager,
+            location
+        )
+        VALUES(?,?,?)
+        """, (
+            department_name,
+            manager,
+            location
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/departments")
+
+    return render_template("add_department.html")
+
+
+# ---------------- VIEW DEPARTMENTS ----------------
+
+@app.route("/departments")
+def departments():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM departments ORDER BY id DESC")
+
+    departments = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "departments.html",
+        departments=departments
+    )
+# ---------------- DELETE DEPARTMENT ----------------
+
+@app.route("/delete_department/<int:id>")
+def delete_department(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM departments WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/departments")
+# ---------------- EDIT DEPARTMENT ----------------
+
+@app.route("/edit_department/<int:id>", methods=["GET", "POST"])
+def edit_department(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if request.method == "POST":
+
+        department_name = request.form["department_name"]
+        manager = request.form["manager"]
+        location = request.form["location"]
+
+        cursor.execute("""
+        UPDATE departments
+        SET
+        department_name=?,
+        manager=?,
+        location=?
+        WHERE id=?
+        """,
+        (
+            department_name,
+            manager,
+            location,
+            id
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/departments")
+
+    cursor.execute(
+        "SELECT * FROM departments WHERE id=?",
+        (id,)
+    )
+
+    department = cursor.fetchone()
+
+    conn.close()
+
+    return render_template(
+        "edit_department.html",
+        department=department
+    )
+# ---------------- MARK ATTENDANCE ----------------
+
+@app.route("/mark_attendance", methods=["GET", "POST"])
+def mark_attendance():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    if request.method == "POST":
+
+        employee_id = request.form["employee_id"]
+        employee_name = request.form["employee_name"]
+        department = request.form["department"]
+        date = request.form["date"]
+        status = request.form["status"]
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO attendance(
+            employee_id,
+            employee_name,
+            department,
+            date,
+            status
+        )
+        VALUES(?,?,?,?,?)
+        """, (
+            employee_id,
+            employee_name,
+            department,
+            date,
+            status
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/attendance")
+
+    return render_template("mark_attendance.html")
+# ---------------- VIEW ATTENDANCE ----------------
+
+@app.route("/attendance")
+def attendance():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM attendance ORDER BY id DESC")
+
+    attendance = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "attendance.html",
+        attendance=attendance
+    )
+# ---------------- EDIT ATTENDANCE ----------------
+
+@app.route("/edit_attendance/<int:id>", methods=["GET","POST"])
+def edit_attendance(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if request.method=="POST":
+
+        employee_id=request.form["employee_id"]
+        employee_name=request.form["employee_name"]
+        department=request.form["department"]
+        date=request.form["date"]
+        status=request.form["status"]
+
+        cursor.execute("""
+        UPDATE attendance
+        SET
+        employee_id=?,
+        employee_name=?,
+        department=?,
+        date=?,
+        status=?
+        WHERE id=?
+        """,
+        (
+            employee_id,
+            employee_name,
+            department,
+            date,
+            status,
+            id
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/attendance")
+
+    cursor.execute(
+        "SELECT * FROM attendance WHERE id=?",
+        (id,)
+    )
+
+    attendance=cursor.fetchone()
+
+    conn.close()
+
+    return render_template(
+        "edit_attendance.html",
+        attendance=attendance
+    )
+# ---------------- DELETE ATTENDANCE ----------------
+
+@app.route("/delete_attendance/<int:id>")
+def delete_attendance(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn=get_connection()
+    cursor=conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM attendance WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/attendance")
+# ---------------- APPLY LEAVE ----------------
+
+@app.route("/apply_leave", methods=["GET","POST"])
+def apply_leave():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    if request.method=="POST":
+
+        employee_id=request.form["employee_id"]
+        employee_name=request.form["employee_name"]
+        leave_type=request.form["leave_type"]
+        from_date=request.form["from_date"]
+        to_date=request.form["to_date"]
+        reason=request.form["reason"]
+        status = "Pending"
+
+        conn=get_connection()
+        cursor=conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO leaves(
+        employee_id,
+        employee_name,
+        leave_type,
+        from_date,
+        to_date,
+        reason,
+        status
+        )
+        VALUES(?,?,?,?,?,?,?)
+        """,
+        (
+            employee_id,
+            employee_name,
+            leave_type,
+            from_date,
+            to_date,
+            reason,
+            status
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/leave")
+
+    return render_template("apply_leave.html")
+# ---------------- VIEW LEAVE ----------------
+
+@app.route("/leave")
+def leave():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM leaves ORDER BY id DESC")
+
+    leaves = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "leave.html",
+        leaves=leaves
+    )
+# ---------------- EDIT LEAVE ----------------
+
+@app.route("/edit_leave/<int:id>", methods=["GET", "POST"])
+def edit_leave(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if request.method == "POST":
+
+        employee_id = request.form["employee_id"]
+        employee_name = request.form["employee_name"]
+        leave_type = request.form["leave_type"]
+        from_date = request.form["from_date"]
+        to_date = request.form["to_date"]
+        reason = request.form["reason"]
+        status = request.form["status"]
+
+        cursor.execute("""
+        UPDATE leaves
+        SET
+        employee_id=?,
+        employee_name=?,
+        leave_type=?,
+        from_date=?,
+        to_date=?,
+        reason=?,
+        status=?
+        WHERE id=?
+        """,
+        (
+            employee_id,
+            employee_name,
+            leave_type,
+            from_date,
+            to_date,
+            reason,
+            status,
+            id
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/leave")
+
+    cursor.execute(
+        "SELECT * FROM leaves WHERE id=?",
+        (id,)
+    )
+
+    leave = cursor.fetchone()
+
+    conn.close()
+
+    return render_template(
+        "edit_leave.html",
+        leave=leave
+    )
+@app.route("/approve_leave/<int:id>")
+def approve_leave(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "UPDATE leaves SET status='Approved' WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/leave")
+
+
+@app.route("/reject_leave/<int:id>")
+def reject_leave(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "UPDATE leaves SET status='Rejected' WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/leave")
+# ---------------- DELETE LEAVE ----------------
+
+@app.route("/delete_leave/<int:id>")
+def delete_leave(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM leaves WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/leave")
+# ---------------- ADD PAYROLL ----------------
+
+@app.route("/add_payroll", methods=["GET", "POST"])
+def add_payroll():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    if request.method == "POST":
+
+        employee_id = request.form["employee_id"]
+        employee_name = request.form["employee_name"]
+        department = request.form["department"]
+
+        basic_salary = float(request.form["basic_salary"])
+        bonus = float(request.form["bonus"])
+        deduction = float(request.form["deduction"])
+
+        pay_month = request.form["pay_month"]
+
+        # Calculate Net Salary
+        net_salary = basic_salary + bonus - deduction
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+        INSERT INTO payroll(
+            employee_id,
+            employee_name,
+            department,
+            basic_salary,
+            bonus,
+            deduction,
+            net_salary,
+            pay_month
+        )
+        VALUES(?,?,?,?,?,?,?,?)
+        """,
+        (
+            employee_id,
+            employee_name,
+            department,
+            basic_salary,
+            bonus,
+            deduction,
+            net_salary,
+            pay_month
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/payroll")
+
+    return render_template("add_payroll.html")
+# ---------------- VIEW PAYROLL ----------------
+
+@app.route("/payroll")
+def payroll():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM payroll ORDER BY id DESC")
+
+    payroll = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "payroll.html",
+        payroll=payroll
+    )
+# ---------------- EDIT PAYROLL ----------------
+
+@app.route("/edit_payroll/<int:id>", methods=["GET", "POST"])
+def edit_payroll(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if request.method == "POST":
+
+        employee_id = request.form["employee_id"]
+        employee_name = request.form["employee_name"]
+        department = request.form["department"]
+
+        basic_salary = float(request.form["basic_salary"])
+        bonus = float(request.form["bonus"])
+        deduction = float(request.form["deduction"])
+
+        pay_month = request.form["pay_month"]
+
+        net_salary = basic_salary + bonus - deduction
+
+        cursor.execute("""
+        UPDATE payroll
+        SET
+        employee_id=?,
+        employee_name=?,
+        department=?,
+        basic_salary=?,
+        bonus=?,
+        deduction=?,
+        net_salary=?,
+        pay_month=?
+        WHERE id=?
+        """,
+        (
+            employee_id,
+            employee_name,
+            department,
+            basic_salary,
+            bonus,
+            deduction,
+            net_salary,
+            pay_month,
+            id
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return redirect("/payroll")
+
+    cursor.execute(
+        "SELECT * FROM payroll WHERE id=?",
+        (id,)
+    )
+
+    payroll = cursor.fetchone()
+
+    conn.close()
+
+    return render_template(
+        "edit_payroll.html",
+        payroll=payroll
+    )
+# ---------------- DELETE PAYROLL ----------------
+
+@app.route("/delete_payroll/<int:id>")
+def delete_payroll(id):
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM payroll WHERE id=?",
+        (id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/payroll")
 # ---------------- RUN APP ----------------
 
 if __name__ == "__main__":

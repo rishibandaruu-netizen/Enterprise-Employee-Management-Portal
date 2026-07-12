@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
 
     <title>Add Employee</title>
@@ -18,25 +19,29 @@
 Enterprise Employee Management Portal
 </a>
 
+<div>
+
 <a href="/employees" class="btn btn-primary">
 View Employees
 </a>
+
+<a href="/logout" class="btn btn-danger">
+Logout
+</a>
+
+</div>
 
 </div>
 
 </nav>
 
-<div class="container mt-5">
-
-<div class="row justify-content-center">
-
-<div class="col-md-6">
+<div class="container mt-4">
 
 <div class="card shadow">
 
 <div class="card-header bg-success text-white">
 
-<h3>Add Employee</h3>
+<h3>Add New Employee</h3>
 
 </div>
 
@@ -44,58 +49,84 @@ View Employees
 
 <form method="POST">
 
-<div class="mb-3">
+<div class="row">
 
-<label>Name</label>
-
-<input
-type="text"
-class="form-control"
-name="name"
-required>
-
+<div class="col-md-6 mb-3">
+<label>Employee ID</label>
+<input type="text" class="form-control" name="employee_id" required>
 </div>
 
-<div class="mb-3">
+<div class="col-md-6 mb-3">
+<label>Full Name</label>
+<input type="text" class="form-control" name="name" required>
+</div>
 
+<div class="col-md-6 mb-3">
 <label>Email</label>
-
-<input
-type="email"
-class="form-control"
-name="email"
-required>
-
+<input type="email" class="form-control" name="email" required>
 </div>
 
-<div class="mb-3">
+<div class="col-md-6 mb-3">
+<label>Phone Number</label>
+<input type="text" class="form-control" name="phone">
+</div>
 
+<div class="col-md-6 mb-3">
 <label>Department</label>
-
-<input
-type="text"
-class="form-control"
-name="department"
-required>
-
+<input type="text" class="form-control" name="department">
 </div>
 
-<div class="mb-3">
+<div class="col-md-6 mb-3">
+<label>Designation</label>
+<input type="text" class="form-control" name="designation">
+</div>
 
+<div class="col-md-6 mb-3">
 <label>Salary</label>
+<input type="number" class="form-control" name="salary">
+</div>
 
-<input
-type="number"
-class="form-control"
-name="salary"
-required>
+<div class="col-md-6 mb-3">
+<label>Gender</label>
+<select class="form-control" name="gender">
+<option>Male</option>
+<option>Female</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="col-md-6 mb-3">
+<label>Date of Birth</label>
+<input type="date" class="form-control" name="dob">
+</div>
+
+<div class="col-md-6 mb-3">
+<label>Joining Date</label>
+<input type="date" class="form-control" name="joining_date">
+</div>
+
+<div class="col-md-6 mb-3">
+<label>Manager</label>
+<input type="text" class="form-control" name="manager">
+</div>
+
+<div class="col-md-6 mb-3">
+<label>Status</label>
+<select class="form-control" name="status">
+<option>Active</option>
+<option>Inactive</option>
+</select>
+</div>
+
+<div class="col-12 mb-3">
+<label>Address</label>
+<textarea class="form-control" name="address" rows="3"></textarea>
+</div>
 
 </div>
 
 <button class="btn btn-success w-100">
-
 Save Employee
-
 </button>
 
 </form>
@@ -106,9 +137,6 @@ Save Employee
 
 </div>
 
-</div>
-
-</div>
-
 </body>
+
 </html>
