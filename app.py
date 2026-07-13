@@ -1,8 +1,10 @@
+from io import BytesIO
 import os
 from werkzeug.utils import secure_filename
 
-from flask import Flask, render_template, request, redirect, session
+from flask import Flask, render_template, request, redirect, session, send_file
 import sqlite3
+from openpyxl import Workbook
 
 app = Flask(__name__)
 app.secret_key = "employee_portal_secret_key"
@@ -941,6 +943,135 @@ def delete_payroll(id):
     conn.close()
 
     return redirect("/payroll")
+
+# ---------------- REPORTS ----------------
+
+@app.route("/reports")
+def reports():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # Total Employees
+    cursor.execute("SELECT COUNT(*) FROM employees")
+    total_employees = cursor.fetchone()[0]
+
+    # Total Departments
+    cursor.execute("SELECT COUNT(*) FROM departments")
+    total_departments = cursor.fetchone()[0]
+
+    # Present Employees
+    cursor.execute("SELECT COUNT(*) FROM attendance WHERE status='Present'")
+    present_today = cursor.fetchone()[0]
+
+    # Total Payroll
+    cursor.execute("SELECT COUNT(*) FROM payroll")
+    total_payroll = cursor.fetchone()[0]
+
+    # Average Salary
+    cursor.execute("SELECT AVG(salary) FROM employees")
+    avg_salary = cursor.fetchone()[0]
+
+    # Highest Salary
+    cursor.execute("SELECT MAX(salary) FROM employees")
+    max_salary = cursor.fetchone()[0]
+
+    # Lowest Salary
+    cursor.execute("SELECT MIN(salary) FROM employees")
+    min_salary = cursor.fetchone()[0]
+
+    conn.close()
+
+    if avg_salary is None:
+        avg_salary = 0
+
+    if max_salary is None:
+        max_salary = 0
+
+    if min_salary is None:
+        min_salary = 0
+
+    return render_template(
+        "reports.html",
+        total_employees=total_employees,
+        total_departments=total_departments,
+        present_today=present_today,
+        total_payroll=total_payroll,
+        avg_salary=round(avg_salary, 2),
+        max_salary=max_salary,
+        min_salary=min_salary
+    )
+
+# ---------------- EXPORT EMPLOYEES TO EXCEL ----------------
+
+@app.route("/export_excel")
+def export_excel():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM employees")
+    employees = cursor.fetchall()
+
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Employees"
+
+    ws.append([
+        "ID",
+        "Employee ID",
+        "Name",
+        "Email",
+        "Phone",
+        "Department",
+        "Designation",
+        "Salary",
+        "Gender",
+        "DOB",
+        "Joining Date",
+        "Address",
+        "Manager",
+        "Status"
+    ])
+
+    for emp in employees:
+        ws.append([
+            emp["id"],
+            emp["employee_id"],
+            emp["name"],
+            emp["email"],
+            emp["phone"],
+            emp["department"],
+            emp["designation"],
+            emp["salary"],
+            emp["gender"],
+            emp["dob"],
+            emp["joining_date"],
+            emp["address"],
+            emp["manager"],
+            emp["status"]
+        ])
+
+    from io import BytesIO
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    return send_file(
+    output,
+    as_attachment=True,
+    download_name="employees.xlsx",
+    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
 # ---------------- RUN APP ----------------
 
 if __name__ == "__main__":
