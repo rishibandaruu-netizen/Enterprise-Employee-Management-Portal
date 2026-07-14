@@ -6,6 +6,10 @@ from flask import Flask, render_template, request, redirect, session, send_file
 import sqlite3
 from openpyxl import Workbook
 
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
+from reportlab.lib import colors
+from io import BytesIO
+
 app = Flask(__name__)
 app.secret_key = "employee_portal_secret_key"
 
@@ -64,11 +68,11 @@ def dashboard():
     conn = get_connection()
     cursor = conn.cursor()
 
-    # Employee Count
+    # Total Employees
     cursor.execute("SELECT COUNT(*) FROM employees")
     total_employees = cursor.fetchone()[0]
 
-    # Department Count
+    # Total Departments
     cursor.execute("SELECT COUNT(*) FROM departments")
     total_departments = cursor.fetchone()[0]
 
@@ -88,7 +92,7 @@ def dashboard():
     cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Rejected'")
     rejected_leaves = cursor.fetchone()[0]
 
-    # Payroll Records
+    # Total Payroll Records
     cursor.execute("SELECT COUNT(*) FROM payroll")
     total_payroll = cursor.fetchone()[0]
 
@@ -99,20 +103,77 @@ def dashboard():
     if avg_salary is None:
         avg_salary = 0
 
+    # ---------------- Department Chart ----------------
+    cursor.execute("""
+        SELECT department, COUNT(*)
+        FROM employees
+        GROUP BY department
+    """)
+
+    department_data = cursor.fetchall()
+
+    department_labels = []
+    department_counts = []
+
+    for row in department_data:
+        department_labels.append(row[0])
+        department_counts.append(row[1])
+
+    # ---------------- Leave Chart ----------------
+    cursor.execute("""
+        SELECT status, COUNT(*)
+        FROM leaves
+        GROUP BY status
+    """)
+
+    leave_data = cursor.fetchall()
+
+    leave_labels = []
+    leave_counts = []
+
+    for row in leave_data:
+        leave_labels.append(row[0])
+        leave_counts.append(row[1])
+
+    # ---------------- Attendance Chart ----------------
+    cursor.execute("""
+        SELECT status, COUNT(*)
+        FROM attendance
+        GROUP BY status
+    """)
+
+    attendance_data = cursor.fetchall()
+
+    attendance_labels = []
+    attendance_counts = []
+
+    for row in attendance_data:
+        attendance_labels.append(row[0])
+        attendance_counts.append(row[1])
 
     conn.close()
 
     return render_template(
-    "dashboard.html",
-    total_employees=total_employees,
-    total_departments=total_departments,
-    present_today=present_today,
-    pending_leaves=pending_leaves,
-    approved_leaves=approved_leaves,
-    rejected_leaves=rejected_leaves,
-    total_payroll=total_payroll,
-    avg_salary=round(avg_salary, 2)
-)
+        "dashboard.html",
+        total_employees=total_employees,
+        total_departments=total_departments,
+        present_today=present_today,
+        pending_leaves=pending_leaves,
+        approved_leaves=approved_leaves,
+        rejected_leaves=rejected_leaves,
+        total_payroll=total_payroll,
+        avg_salary=round(avg_salary, 2),
+
+        department_labels=department_labels,
+        department_counts=department_counts,
+
+        leave_labels=leave_labels,
+        leave_counts=leave_counts,
+
+        attendance_labels=attendance_labels,
+        attendance_counts=attendance_counts
+    )
+
 # ---------------- ADD EMPLOYEE ----------------
 
 @app.route("/add", methods=["GET", "POST"])
@@ -1072,6 +1133,70 @@ def export_excel():
     download_name="employees.xlsx",
     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
+
+# ---------------- EXPORT EMPLOYEES TO PDF ----------------
+
+@app.route("/export_pdf")
+def export_pdf():
+
+    if "user" not in session:
+        return redirect("/login")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM employees")
+    employees = cursor.fetchall()
+
+    conn.close()
+
+    output = BytesIO()
+
+    pdf = SimpleDocTemplate(output)
+
+    data = [[
+        "ID",
+        "Employee ID",
+        "Name",
+        "Department",
+        "Designation",
+        "Salary",
+        "Status"
+    ]]
+
+    for emp in employees:
+        data.append([
+            emp["id"],
+            emp["employee_id"],
+            emp["name"],
+            emp["department"],
+            emp["designation"],
+            emp["salary"],
+            emp["status"]
+        ])
+
+    table = Table(data)
+
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.grey),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.whitesmoke),
+        ("GRID", (0,0), (-1,-1), 1, colors.black),
+        ("BACKGROUND", (0,1), (-1,-1), colors.beige),
+        ("ALIGN", (0,0), (-1,-1), "CENTER"),
+        ("BOTTOMPADDING", (0,0), (-1,0), 10)
+    ]))
+
+    pdf.build([table])
+
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="employees.pdf",
+        mimetype="application/pdf"
+    )
+
 # ---------------- RUN APP ----------------
 
 if __name__ == "__main__":
