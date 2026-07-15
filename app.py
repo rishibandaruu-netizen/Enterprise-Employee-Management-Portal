@@ -2,7 +2,7 @@ from io import BytesIO
 import os
 from werkzeug.utils import secure_filename
 
-from flask import Flask, render_template, request, redirect, session, send_file
+from flask import Flask, render_template, request, redirect, session, send_file, flash
 import sqlite3
 from openpyxl import Workbook
 
@@ -238,7 +238,19 @@ def add_employee():
         conn.commit()
         conn.close()
 
+        flash("Employee added successfully!", "success")
         return redirect("/employees")
+    cursor.execute(
+    "SELECT * FROM employees WHERE email=?",
+    (email,)
+    )
+
+    existing_employee = cursor.fetchone()
+
+    if existing_employee:
+        flash("Email already exists!", "danger")
+        conn.close()
+        return redirect("/add")
 
     return render_template("add_employee.html")
 
