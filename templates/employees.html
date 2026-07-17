@@ -76,22 +76,41 @@ placeholder="Search by Name, Email or Department">
 <tr>
 
 <td>{{ emp["id"] }}</td>
+
 <td>{{ emp["name"] }}</td>
+
 <td>{{ emp["email"] }}</td>
+
 <td>{{ emp["department"] }}</td>
+
 <td>₹ {{ emp["salary"] }}</td>
+
 
 <td>
 
-<a href="/edit/{{ emp['id'] }}" class="btn btn-warning btn-sm">
-Edit
+<a href="/employee/{{emp['id']}}" 
+class="btn btn-primary btn-sm">
+
+View Profile
+
 </a>
 
-<a href="/delete/{{ emp['id'] }}"
-class="btn btn-danger btn-sm"
-onclick="return confirm('Delete Employee?')">
-Delete
+
+<a href="/edit/{{emp['id']}}" 
+class="btn btn-warning btn-sm">
+
+Edit
+
 </a>
+
+
+<a href="/delete/{{emp['id']}}" 
+class="btn btn-danger btn-sm">
+
+Delete
+
+</a>
+
 
 </td>
 

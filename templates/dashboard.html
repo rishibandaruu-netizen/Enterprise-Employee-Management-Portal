@@ -38,67 +38,59 @@
 
 <div class="row">
 
+
 <div class="col-md-3">
-<div class="card text-center shadow">
-<div class="card-body">
-<h5>Total Employees</h5>
-<h2>{{ total_employees }}</h2>
-</div>
-</div>
+    <div class="card bg-success text-white shadow">
+        <div class="card-body text-center">
+            <h5>Departments</h5>
+            <h2>{{ total_departments }}</h2>
+        </div>
+    </div>
 </div>
 
 <div class="col-md-3">
-<div class="card text-center shadow">
-<div class="card-body">
-<h5>Departments</h5>
-<h2>{{ total_departments }}</h2>
-</div>
-</div>
-</div>
-
-<div class="col-md-3">
-<div class="card text-center shadow border-success">
-<div class="card-body">
-<h5>Present Today</h5>
-<h2 class="text-success">{{ present_today }}</h2>
-</div>
-</div>
+    <div class="card bg-info text-white shadow">
+        <div class="card-body text-center">
+            <h5>Present Today</h5>
+            <h2>{{ present_today }}</h2>
+        </div>
+    </div>
 </div>
 
 <div class="col-md-3">
-<div class="card text-center shadow border-warning">
-<div class="card-body">
-<h5>Pending Leaves</h5>
-<h2 class="text-warning">{{ pending_leaves }}</h2>
-</div>
-</div>
+    <div class="card bg-warning shadow">
+        <div class="card-body text-center">
+            <h5>Pending Leaves</h5>
+            <h2>{{ pending_leaves }}</h2>
+        </div>
+    </div>
 </div>
 
 <div class="col-md-3 mt-4">
-<div class="card text-center shadow border-primary">
-<div class="card-body">
-<h5>Approved Leaves</h5>
-<h2 class="text-primary">{{ approved_leaves }}</h2>
-</div>
-</div>
-</div>
-
-<div class="col-md-3 mt-4">
-<div class="card text-center shadow border-danger">
-<div class="card-body">
-<h5>Rejected Leaves</h5>
-<h2 class="text-danger">{{ rejected_leaves }}</h2>
-</div>
-</div>
+    <div class="card bg-success text-white shadow">
+        <div class="card-body text-center">
+            <h5>Approved Leaves</h5>
+            <h2>{{ approved_leaves }}</h2>
+        </div>
+    </div>
 </div>
 
 <div class="col-md-3 mt-4">
-<div class="card text-center shadow border-dark">
-<div class="card-body">
-<h5>Total Payroll</h5>
-<h2 class="text-dark">{{ total_payroll }}</h2>
+    <div class="card bg-danger text-white shadow">
+        <div class="card-body text-center">
+            <h5>Rejected Leaves</h5>
+            <h2>{{ rejected_leaves }}</h2>
+        </div>
+    </div>
 </div>
-</div>
+
+<div class="col-md-3 mt-4">
+    <div class="card bg-dark text-white shadow">
+        <div class="card-body text-center">
+            <h5>Total Payroll</h5>
+            <h2>{{ total_payroll }}</h2>
+        </div>
+    </div>
 </div>
 
 </div>
@@ -217,7 +209,6 @@ new Chart(document.getElementById("leaveChart"), {
             label: "Leaves",
             data: leaveCounts,
             backgroundColor: [
-
                 "#198754",
                 "#ffc107",
                 "#dc3545"

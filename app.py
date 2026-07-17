@@ -68,42 +68,34 @@ def dashboard():
     conn = get_connection()
     cursor = conn.cursor()
 
-    # Total Employees
+    # ---------- Dashboard Cards ----------
+
     cursor.execute("SELECT COUNT(*) FROM employees")
     total_employees = cursor.fetchone()[0]
 
-    # Total Departments
     cursor.execute("SELECT COUNT(*) FROM departments")
     total_departments = cursor.fetchone()[0]
 
-    # Present Employees
     cursor.execute("SELECT COUNT(*) FROM attendance WHERE status='Present'")
     present_today = cursor.fetchone()[0]
 
-    # Pending Leaves
     cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Pending'")
     pending_leaves = cursor.fetchone()[0]
 
-    # Approved Leaves
     cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Approved'")
     approved_leaves = cursor.fetchone()[0]
 
-    # Rejected Leaves
     cursor.execute("SELECT COUNT(*) FROM leaves WHERE status='Rejected'")
     rejected_leaves = cursor.fetchone()[0]
 
-    # Total Payroll Records
     cursor.execute("SELECT COUNT(*) FROM payroll")
     total_payroll = cursor.fetchone()[0]
 
-    # Average Salary
     cursor.execute("SELECT AVG(salary) FROM employees")
-    avg_salary = cursor.fetchone()[0]
+    avg_salary = cursor.fetchone()[0] or 0
 
-    if avg_salary is None:
-        avg_salary = 0
+    # ---------- Department Pie Chart ----------
 
-    # ---------------- Department Chart ----------------
     cursor.execute("""
         SELECT department, COUNT(*)
         FROM employees
@@ -119,7 +111,8 @@ def dashboard():
         department_labels.append(row[0])
         department_counts.append(row[1])
 
-    # ---------------- Leave Chart ----------------
+    # ---------- Leave Bar Chart ----------
+
     cursor.execute("""
         SELECT status, COUNT(*)
         FROM leaves
@@ -135,7 +128,8 @@ def dashboard():
         leave_labels.append(row[0])
         leave_counts.append(row[1])
 
-    # ---------------- Attendance Chart ----------------
+    # ---------- Attendance Doughnut Chart ----------
+
     cursor.execute("""
         SELECT status, COUNT(*)
         FROM attendance
@@ -1207,6 +1201,26 @@ def export_pdf():
         as_attachment=True,
         download_name="employees.pdf",
         mimetype="application/pdf"
+    )
+
+@app.route('/employee/<int:id>')
+def employee_profile(id):
+
+    conn = get_connection()
+
+    employee = conn.execute(
+        "SELECT * FROM employees WHERE id=?",
+        (id,)
+    ).fetchone()
+
+    conn.close()
+
+    if employee is None:
+        return "Employee not found"
+
+    return render_template(
+        "employee_profile.html",
+        employee=employee
     )
 
 # ---------------- RUN APP ----------------
