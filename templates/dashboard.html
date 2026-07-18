@@ -149,6 +149,59 @@ Average Salary
         </div>
     </div>
 
+    <div class="row mt-5">
+
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                Employee Distribution
+            </div>
+
+            <div class="card-body">
+                <canvas id="departmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                Employee Status
+            </div>
+
+            <div class="card-body">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row mt-4">
+
+    <div class="col-md-12">
+
+        <div class="card shadow">
+
+            <div class="card-header bg-warning">
+
+                Salary by Department
+
+            </div>
+
+            <div class="card-body">
+
+                <canvas id="salaryChart"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 </div>
 
 </div>
@@ -231,6 +284,74 @@ new Chart(document.getElementById("attendanceChart"), {
         }]
     }
 });
+</script>
+
+<script>
+
+const departmentLabels = {{ department_labels | tojson }};
+const departmentCounts = {{ department_counts | tojson }};
+
+new Chart(document.getElementById("departmentChart"), {
+
+    type: "pie",
+
+    data: {
+
+        labels: departmentLabels,
+
+        datasets: [{
+            data: departmentCounts
+        }]
+    }
+
+});
+
+
+const leaveLabels = {{ leave_labels | tojson }};
+const leaveCounts = {{ leave_counts | tojson }};
+
+new Chart(document.getElementById("leaveChart"), {
+
+    type: "bar",
+
+    data: {
+
+        labels: leaveLabels,
+
+        datasets: [{
+
+            label: "Leaves",
+
+            data: leaveCounts
+
+        }]
+
+    }
+
+});
+
+
+const attendanceLabels = {{ attendance_labels | tojson }};
+const attendanceCounts = {{ attendance_counts | tojson }};
+
+new Chart(document.getElementById("attendanceChart"), {
+
+    type: "doughnut",
+
+    data: {
+
+        labels: attendanceLabels,
+
+        datasets: [{
+
+            data: attendanceCounts
+
+        }]
+
+    }
+
+});
+
 </script>
 </body>
 
