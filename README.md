@@ -91,9 +91,17 @@ admin
 Password:
 admin123
 
+## Live Demo
+
+Application deployed on Render:
+
+https://enterprise-employee-management-portal.onrender.com
+
+
 ## Author
 
 Rishi Bandaru
 
 GitHub:
 https://github.com/rishibandaruu-netizen
+
